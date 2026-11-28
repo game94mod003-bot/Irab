@@ -1,4 +1,4 @@
-package com.abolix.gamebooster;
+package com.nexora.gameboost;
 
 import android.util.Base64;
 

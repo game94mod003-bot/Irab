@@ -1,4 +1,4 @@
-package com.abolix.gamebooster;
+package com.nexora.gameboost;
 
 import org.junit.Test;
 
@@ -37,4 +37,11 @@ public final class GameBoosterAdvisorTest {
         assertEquals(GameBoosterAdvisor.Profile.PERFORMANCE,
                 GameBoosterAdvisor.recommend(-1, 2L * 1024L * 1024L * 1024L, false, false, -1));
     }
+    @Test public void newGameProfilesExposeDistinctGuidance() {
+        assertEquals("رقابتی / eSports", GameBoosterAdvisor.title(GameBoosterAdvisor.Profile.ESPORTS));
+        assertEquals("آنلاین پایدار", GameBoosterAdvisor.title(GameBoosterAdvisor.Profile.ONLINE));
+        org.junit.Assert.assertTrue(GameBoosterAdvisor.description(GameBoosterAdvisor.Profile.ESPORTS).contains("نوسازی"));
+        org.junit.Assert.assertTrue(GameBoosterAdvisor.description(GameBoosterAdvisor.Profile.ONLINE).contains("VPN"));
+    }
+
 }

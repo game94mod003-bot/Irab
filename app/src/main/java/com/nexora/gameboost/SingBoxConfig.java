@@ -1,4 +1,4 @@
-package com.abolix.gamebooster;
+package com.nexora.gameboost;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -27,7 +27,7 @@ public final class SingBoxConfig {
         Set<String> packages = new LinkedHashSet<>();
         if (selectedPackages != null) packages.addAll(selectedPackages);
         // An empty selection means the normal full-device VPN. When the user selects apps,
-        // include Abolix itself so in-app diagnostics also travel through the active tunnel.
+        // include Nexora itself so in-app diagnostics also travel through the active tunnel.
         if (!packages.isEmpty() && ownPackage != null && !ownPackage.trim().isEmpty()) packages.add(ownPackage);
         if (!packages.isEmpty()) {
             JSONArray include = new JSONArray();

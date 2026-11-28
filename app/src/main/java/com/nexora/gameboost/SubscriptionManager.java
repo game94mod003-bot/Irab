@@ -1,4 +1,4 @@
-package com.abolix.gamebooster;
+package com.nexora.gameboost;
 
 import android.content.Context;
 import android.content.SharedPreferences;
@@ -18,7 +18,7 @@ import java.util.List;
 
 /** Subscription loading is transactional: a failed refresh never replaces valid saved nodes. */
 public final class SubscriptionManager {
-    private static final String PREFS = "abolix_secure_store";
+    private static final String PREFS = "nexora_secure_store";
     private static final int MAX_BYTES = 3 * 1024 * 1024;
     private static final String KEY_URL = "subscription_url";
     private static final String KEY_RAW = "subscription_raw";
@@ -101,7 +101,7 @@ public final class SubscriptionManager {
             connection.setReadTimeout(12000);
             connection.setInstanceFollowRedirects(false);
             connection.setRequestProperty("Accept", "text/plain, application/json;q=0.9, */*;q=0.8");
-            connection.setRequestProperty("User-Agent", "Abolix-Android/1.1");
+            connection.setRequestProperty("User-Agent", "Nexora-Android/1.1");
             try {
                 int code = connection.getResponseCode();
                 if (code >= 300 && code < 400) {
@@ -187,7 +187,7 @@ public final class SubscriptionManager {
                 java.net.Socket plain = new java.net.Socket();
                 javax.net.ssl.SSLSocket ssl = null;
                 try {
-                    if (!AbolixVpnService.protectSocket(plain)) {
+                    if (!NexoraVpnService.protectSocket(plain)) {
                         throw new java.io.IOException("امکان اجرای DNS fallback خارج از تونل VPN فراهم نشد");
                     }
                     int port = url.getPort() > 0 ? url.getPort() : 443;
@@ -207,7 +207,7 @@ public final class SubscriptionManager {
                     java.io.OutputStream output = ssl.getOutputStream();
                     String request = "GET " + path + " HTTP/1.1\r\nHost: " + hostHeader
                             + "\r\nAccept: text/plain, application/json;q=0.9, */*;q=0.8"
-                            + "\r\nUser-Agent: Abolix-Android/1.0\r\nConnection: close\r\n\r\n";
+                            + "\r\nUser-Agent: Nexora-Android/1.0\r\nConnection: close\r\n\r\n";
                     output.write(request.getBytes(StandardCharsets.US_ASCII));
                     output.flush();
                     java.io.InputStream input = ssl.getInputStream();
@@ -298,7 +298,7 @@ public final class SubscriptionManager {
             javax.net.ssl.SSLSocket ssl = null;
             try {
                 // Connect to the resolver by numeric IP and bypass the TUN to avoid a fallback loop.
-                if (!AbolixVpnService.protectSocket(plain)) {
+                if (!NexoraVpnService.protectSocket(plain)) {
                     throw new java.io.IOException("امکان خروج سوکت DNS از تونل VPN فراهم نشد");
                 }
                 plain.connect(new java.net.InetSocketAddress(java.net.InetAddress.getByName("1.1.1.1"), 443), 3500);
@@ -313,7 +313,7 @@ public final class SubscriptionManager {
 
                 String path = "/dns-query?name=" + java.net.URLEncoder.encode(host, "UTF-8") + "&type=A";
                 java.io.OutputStreamWriter writer = new java.io.OutputStreamWriter(ssl.getOutputStream(), StandardCharsets.US_ASCII);
-                writer.write("GET " + path + " HTTP/1.1\r\nHost: cloudflare-dns.com\r\nAccept: application/dns-json\r\nConnection: close\r\nUser-Agent: Abolix/1.0\r\n\r\n");
+                writer.write("GET " + path + " HTTP/1.1\r\nHost: cloudflare-dns.com\r\nAccept: application/dns-json\r\nConnection: close\r\nUser-Agent: Nexora/1.0\r\n\r\n");
                 writer.flush();
 
                 java.io.BufferedReader reader = new java.io.BufferedReader(new java.io.InputStreamReader(ssl.getInputStream(), StandardCharsets.UTF_8));

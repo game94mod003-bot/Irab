@@ -1,4 +1,4 @@
-# Abolix reliability update
+# Nexora reliability update
 
 ## Core startup
 - Replaced the preflight `Libbox.checkConfig()` call with `Libbox.formatConfig()`. `FormatConfig` parses/normalizes the JSON without constructing a second temporary engine with a stub platform TUN. The real `CommandServer.startOrReloadService()` remains the authoritative engine/TUN startup and returns the actual sing-box error.
@@ -29,7 +29,7 @@ This workspace has no Android SDK, Gradle executable, emulator, or Android devic
 
 ## BuildConfig generation (AGP 8.x)
 
-Enabled `android.buildFeatures.buildConfig` in `app/build.gradle`. Android Gradle Plugin 8.0+ disables `BuildConfig` generation by default, while `AbolixVpnService` reads `BuildConfig.DEBUG`, `BuildConfig.VERSION_CODE`, and `BuildConfig.VERSION_NAME` when initializing libbox. This fixes the reported `cannot find symbol: BuildConfig` compile failure for both debug and release variants.
+Enabled `android.buildFeatures.buildConfig` in `app/build.gradle`. Android Gradle Plugin 8.0+ disables `BuildConfig` generation by default, while `NexoraVpnService` reads `BuildConfig.DEBUG`, `BuildConfig.VERSION_CODE`, and `BuildConfig.VERSION_NAME` when initializing libbox. This fixes the reported `cannot find symbol: BuildConfig` compile failure for both debug and release variants.
 
 
 ## Game Center / Booster addition
@@ -42,5 +42,14 @@ Enabled `android.buildFeatures.buildConfig` in `app/build.gradle`. Android Gradl
 ## Reported Java compiler failures
 
 - `ProxyNode.getOutbound()` declares `throws JSONException`, matching `new JSONObject(...)`; its callers propagate the checked exception through the existing config-building methods and unit tests.
-- `AbolixVpnService.addExcludedRoutes()` resolves the route address with `InetAddress.getByName(...)` before constructing `IpPrefix`. Android 13+ exposes the `IpPrefix(InetAddress, int)` constructor, not a `String` constructor.
+- `NexoraVpnService.addExcludedRoutes()` resolves the route address with `InetAddress.getByName(...)` before constructing `IpPrefix`. Android 13+ exposes the `IpPrefix(InetAddress, int)` constructor, not a `String` constructor.
 - The matching source snapshot already contained these two corrections; they were rechecked while preparing this ZIP. `buildFeatures.buildConfig true` addresses the separate AGP 8 `BuildConfig` generation issue.
+
+
+## Nexora rebrand and Booster UI upgrade
+- Changed the Android namespace and release application ID to `com.nexora.gameboost`; the debug variant uses `com.nexora.gameboost.debug`. Java sources and test packages were moved to `com.nexora.gameboost`, and internal VPN action names were migrated. This produces an app identity distinct from the previous Abolix package.
+- Rebranded the launcher label, visible UI, settings page, service notifications, project name, workflow, release artifact, and project documentation to Nexora. The workflow now prefers `NEXORA_*` signing secrets and falls back to legacy `ABOLIX_*` secret names so existing GitHub CI signing configuration keeps working.
+- Added an animated device-readiness orb (score 0–100), one-tap re-scan, separate eSports and online-stability advisory profiles, and eight Android system-settings shortcuts.
+- Added unit tests for readiness-score boundaries and thermal/RAM/battery penalties. The displayed score is explicitly documented as device readiness, not in-game FPS.
+- Added lifecycle cleanup for the orb animations and subtle touch feedback animations to app buttons.
+- Added `ConnectivityManager`/`NetworkCapabilities` telemetry for active transport, validated internet capability, and OS-reported bandwidth estimates; these are not measured speed tests or game latency.

@@ -1,10 +1,13 @@
-package com.abolix.gamebooster;
+package com.nexora.gameboost;
 
 import android.app.ActivityManager;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.pm.PackageManager;
+import android.net.ConnectivityManager;
+import android.net.Network;
+import android.net.NetworkCapabilities;
 import android.content.pm.ResolveInfo;
 import android.hardware.display.DisplayManager;
 import android.os.BatteryManager;
@@ -47,11 +50,16 @@ public final class GameBoosterManager {
         public final float maxRefreshRateHz;
         public final int displayWidth;
         public final int displayHeight;
+        public final String networkType;
+        public final boolean networkValidated;
+        public final int downstreamBandwidthKbps;
+        public final int upstreamBandwidthKbps;
 
         Snapshot(long totalRamBytes, long availableRamBytes, boolean lowMemory,
                  int thermalStatus, int batteryPercent, int batteryTemperatureTenthsC,
                  int batteryHealth, boolean powerSaveMode, boolean charging, float currentRefreshRateHz,
-                 float maxRefreshRateHz, int displayWidth, int displayHeight) {
+                 float maxRefreshRateHz, int displayWidth, int displayHeight, String networkType,
+                 boolean networkValidated, int downstreamBandwidthKbps, int upstreamBandwidthKbps) {
             this.totalRamBytes = totalRamBytes;
             this.availableRamBytes = availableRamBytes;
             this.lowMemory = lowMemory;
@@ -65,6 +73,10 @@ public final class GameBoosterManager {
             this.maxRefreshRateHz = maxRefreshRateHz;
             this.displayWidth = displayWidth;
             this.displayHeight = displayHeight;
+            this.networkType = networkType;
+            this.networkValidated = networkValidated;
+            this.downstreamBandwidthKbps = downstreamBandwidthKbps;
+            this.upstreamBandwidthKbps = upstreamBandwidthKbps;
         }
     }
 
@@ -180,8 +192,32 @@ public final class GameBoosterManager {
             }
         } catch (RuntimeException ignored) { }
 
+        String networkType = "ناموجود";
+        boolean networkValidated = false;
+        int downstreamBandwidthKbps = 0;
+        int upstreamBandwidthKbps = 0;
+        try {
+            ConnectivityManager connectivity = (ConnectivityManager) context.getSystemService(Context.CONNECTIVITY_SERVICE);
+            Network activeNetwork = connectivity == null ? null : connectivity.getActiveNetwork();
+            NetworkCapabilities capabilities = activeNetwork == null || connectivity == null
+                    ? null : connectivity.getNetworkCapabilities(activeNetwork);
+            if (capabilities == null) {
+                networkType = "بدون شبکه‌ی فعال";
+            } else {
+                if (capabilities.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)) networkType = "Wi‑Fi";
+                else if (capabilities.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR)) networkType = "داده‌ی همراه";
+                else if (capabilities.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)) networkType = "Ethernet";
+                else if (capabilities.hasTransport(NetworkCapabilities.TRANSPORT_BLUETOOTH)) networkType = "Bluetooth";
+                else networkType = "شبکه‌ی دیگر";
+                networkValidated = capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED);
+                downstreamBandwidthKbps = Math.max(0, capabilities.getLinkDownstreamBandwidthKbps());
+                upstreamBandwidthKbps = Math.max(0, capabilities.getLinkUpstreamBandwidthKbps());
+            }
+        } catch (RuntimeException ignored) { }
+
         return new Snapshot(totalRam, availableRam, lowMemory, thermalStatus,
                 batteryPercent, batteryTemperature, batteryHealth, powerSaveMode, charging,
-                currentRefresh, maxRefresh, width, height);
+                currentRefresh, maxRefresh, width, height, networkType, networkValidated,
+                downstreamBandwidthKbps, upstreamBandwidthKbps);
     }
 }

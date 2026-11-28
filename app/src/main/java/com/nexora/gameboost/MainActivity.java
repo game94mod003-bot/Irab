@@ -1,4 +1,4 @@
-package com.abolix.gamebooster;
+package com.nexora.gameboost;
 
 import android.app.Activity;
 import android.app.AlertDialog;
@@ -59,11 +59,11 @@ import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-/** A compact, multi-page Persian UI for Abolix VPN. */
+/** A compact, multi-page Persian UI for Nexora VPN. */
 public final class MainActivity extends Activity {
     private static final int REQUEST_VPN = 7201;
     private static final int REQUEST_NOTIFICATIONS = 7202;
-    private static final String PREFS = "abolix_secure_store";
+    private static final String PREFS = "nexora_secure_store";
     private static final int[] ACCENTS = {0xff55e6c1, 0xff8c7cff, 0xffffb86b, 0xffff6b9a, 0xff54b9ff, 0xffb6e36b};
     private static final String[] APP_PACKAGES = {
             "com.instagram.android", "com.google.android.youtube", "org.telegram.messenger",
@@ -75,7 +75,7 @@ public final class MainActivity extends Activity {
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final ExecutorService executor = Executors.newFixedThreadPool(4, r -> {
-        Thread thread = new Thread(r, "Abolix-Network-Worker");
+        Thread thread = new Thread(r, "Nexora-Network-Worker");
         thread.setDaemon(true);
         return thread;
     });
@@ -92,12 +92,15 @@ public final class MainActivity extends Activity {
     private TextView exitIpText;
     private TextView servicePingText;
     private TextView pingText;
-    private AbolixGraphView graph;
+    private NexoraGraphView graph;
     private EditText subscriptionUrlField;
     private TextView boosterGameText;
     private TextView boosterProfileText;
     private TextView boosterStatsText;
     private TextView boosterAdviceText;
+    private TextView boosterScoreDescription;
+    private BoostOrbView boosterOrb;
+    private int lastBoosterReadiness = -1;
     private String currentSection = "home";
     private boolean connected;
     private boolean pendingConnect;
@@ -177,14 +180,14 @@ public final class MainActivity extends Activity {
         header.setGravity(Gravity.CENTER_VERTICAL);
         header.setPadding(dp(20), dp(14), dp(20), dp(10));
         header.setOrientation(LinearLayout.HORIZONTAL);
-        TextView logo = text("A", 22, Color.WHITE, true);
+        TextView logo = text("N", 22, Color.WHITE, true);
         logo.setGravity(Gravity.CENTER);
         logo.setBackground(round(ACCENTS[accentIndex()], 16));
         header.addView(logo, new LinearLayout.LayoutParams(dp(42), dp(42)));
         LinearLayout titleBox = new LinearLayout(this);
         titleBox.setOrientation(LinearLayout.VERTICAL);
         titleBox.setPadding(dp(11), 0, dp(8), 0);
-        titleBox.addView(text("ABOLIX", 18, Color.WHITE, true));
+        titleBox.addView(text("NEXORA", 18, Color.WHITE, true));
         headerStatus = text("اتصال امن و هوشمند", 11, 0xff91a0b7, false);
         titleBox.addView(headerStatus);
         header.addView(titleBox, new LinearLayout.LayoutParams(0, -2, 1));
@@ -301,7 +304,7 @@ public final class MainActivity extends Activity {
         speeds.addView(u, new LinearLayout.LayoutParams(0, -2, 1));
         card.addView(speeds);
         addGap(card, 9);
-        graph = new AbolixGraphView(this);
+        graph = new NexoraGraphView(this);
         graph.setAccent(ACCENTS[accentIndex()]);
         card.addView(graph, new LinearLayout.LayoutParams(-1, dp(105)));
         addGap(card, 10);
@@ -421,7 +424,7 @@ public final class MainActivity extends Activity {
 
     private void renderRouting() {
         page.addView(sectionTitle("تونل برنامه‌ها", "Split tunneling با انتخاب اپلیکیشن"));
-        page.addView(noteCard("نحوه‌ی کار", "وقتی هیچ برنامه‌ای انتخاب نشده باشد، کل دستگاه از VPN عبور می‌کند. با انتخاب یک یا چند برنامه، فقط همان‌ها و خود Abolix از تونل عبور خواهند کرد."));
+        page.addView(noteCard("نحوه‌ی کار", "وقتی هیچ برنامه‌ای انتخاب نشده باشد، کل دستگاه از VPN عبور می‌کند. با انتخاب یک یا چند برنامه، فقط همان‌ها و خود Nexora از تونل عبور خواهند کرد."));
         Set<String> selected = selectedPackages();
         for (int i = 0; i < APP_PACKAGES.length; i++) {
             final String packageName = APP_PACKAGES[i];
@@ -453,7 +456,30 @@ public final class MainActivity extends Activity {
     }
 
     private void renderBooster() {
-        page.addView(sectionTitle("Game Center", "پایش زنده‌ی گوشی و اجرای سریع بازی‌ها"));
+        page.addView(sectionTitle("NEXORA Game Lab", "بوست هوشمند، پایش زنده و اجرای سریع بازی‌ها"));
+
+        // Animated readiness hero. The score reflects public device telemetry, not measured FPS.
+        LinearLayout heroCard = cardColumn();
+        heroCard.setPadding(dp(16), dp(17), dp(16), dp(17));
+        heroCard.addView(text("SMART BOOST ENGINE", 11, ACCENTS[accentIndex()], true));
+        addGap(heroCard, 4);
+        heroCard.addView(text("آمادگی دستگاه برای بازی", 17, Color.WHITE, true));
+        addGap(heroCard, 8);
+        FrameLayout orbFrame = new FrameLayout(this);
+        boosterOrb = new BoostOrbView(this);
+        boosterOrb.setAccentColor(ACCENTS[accentIndex()]);
+        FrameLayout.LayoutParams orbParams = new FrameLayout.LayoutParams(dp(174), dp(174), Gravity.CENTER);
+        orbFrame.addView(boosterOrb, orbParams);
+        heroCard.addView(orbFrame, new LinearLayout.LayoutParams(-1, dp(184)));
+        boosterScoreDescription = text("در حال بررسی وضعیت دستگاه…", 11, 0xffaebbd0, false);
+        boosterScoreDescription.setGravity(Gravity.CENTER);
+        heroCard.addView(boosterScoreDescription);
+        addGap(heroCard, 12);
+        Button boostNow = button("✦  اسکن و بوست هوشمند", ACCENTS[accentIndex()]);
+        boostNow.setTextSize(14);
+        boostNow.setOnClickListener(v -> performSmartBoost());
+        heroCard.addView(boostNow, new LinearLayout.LayoutParams(-1, dp(50)));
+        page.addView(heroCard);
 
         LinearLayout gameCard = cardColumn();
         gameCard.addView(text("بازی انتخاب‌شده", 15, Color.WHITE, true));
@@ -475,12 +501,12 @@ public final class MainActivity extends Activity {
         page.addView(gameCard);
 
         LinearLayout profileCard = cardColumn();
-        profileCard.addView(text("مدیریت هوشمند", 15, Color.WHITE, true));
+        profileCard.addView(text("پروفایل‌های گیمینگ", 15, Color.WHITE, true));
         addGap(profileCard, 7);
         boosterProfileText = text("حالت: خودکار", 13, ACCENTS[accentIndex()], true);
         profileCard.addView(boosterProfileText);
         addGap(profileCard, 5);
-        profileCard.addView(text("حالت خودکار با توجه به وضعیت حرارتی اندروید، RAM آزاد و ذخیره‌ی نیرو فقط پیشنهاد مناسب می‌دهد؛ تنظیمات داخلی یا کلاک بازی‌های دیگر را تغییر نمی‌دهد.", 11, 0xff9aa8bd, false));
+        profileCard.addView(text("پروفایل‌ها پیشنهادها و رفتار داخل همین برنامه را تنظیم می‌کنند؛ تغییر کلاک CPU/GPU یا تنظیمات داخلی بازی‌های دیگر نیازمند دسترسی سازنده یا سیستم است.", 11, 0xff9aa8bd, false));
         addGap(profileCard, 10);
         Button profileButton = button("انتخاب پروفایل", 0xff293a55);
         profileButton.setOnClickListener(v -> chooseBoosterProfile());
@@ -488,46 +514,149 @@ public final class MainActivity extends Activity {
         page.addView(profileCard);
 
         LinearLayout statsCard = cardColumn();
-        statsCard.addView(text("وضعیت زنده‌ی دستگاه", 15, Color.WHITE, true));
+        statsCard.addView(text("مانیتورینگ زنده", 15, Color.WHITE, true));
         addGap(statsCard, 7);
         boosterStatsText = text("در حال خواندن حسگرهای مجاز اندروید…", 12, 0xffd5deed, false);
         statsCard.addView(boosterStatsText);
         page.addView(statsCard);
 
         LinearLayout adviceCard = cardColumn();
-        adviceCard.addView(text("تحلیل و پیشنهاد خودکار", 15, Color.WHITE, true));
+        adviceCard.addView(text("موتور تحلیل و ۹ بررسی هوشمند", 15, Color.WHITE, true));
         addGap(adviceCard, 7);
         boosterAdviceText = text("در حال تحلیل وضعیت…", 12, 0xffaebbd0, false);
         adviceCard.addView(boosterAdviceText);
         page.addView(adviceCard);
 
-        LinearLayout settingsCard = cardColumn();
-        settingsCard.addView(text("میانبرهای تنظیمات سیستم", 15, Color.WHITE, true));
-        addGap(settingsCard, 8);
-        Button displaySettings = button("تنظیمات نمایشگر و نرخ نوسازی", 0xff293a55);
-        displaySettings.setOnClickListener(v -> openBoosterSystemSetting(Settings.ACTION_DISPLAY_SETTINGS, null));
-        settingsCard.addView(displaySettings, new LinearLayout.LayoutParams(-1, dp(43)));
-        addGap(settingsCard, 7);
-        Button batterySettings = button("تنظیمات باتری", 0xff293a55);
-        batterySettings.setOnClickListener(v -> openBoosterSystemSetting(Settings.ACTION_BATTERY_SAVER_SETTINGS, null));
-        settingsCard.addView(batterySettings, new LinearLayout.LayoutParams(-1, dp(43)));
-        addGap(settingsCard, 7);
-        Button appSettings = button("اطلاعات برنامه‌ی انتخاب‌شده", 0xff293a55);
-        appSettings.setOnClickListener(v -> {
-            String packageName = getPreferences().getString("booster_game_package", "");
-            if (packageName.isEmpty()) Toast.makeText(this, "ابتدا یک بازی انتخاب کن", Toast.LENGTH_SHORT).show();
-            else openBoosterSystemSetting(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, packageName);
-        });
-        settingsCard.addView(appSettings, new LinearLayout.LayoutParams(-1, dp(43)));
-        page.addView(settingsCard);
+        LinearLayout toolsCard = cardColumn();
+        toolsCard.addView(text("ابزارهای سریع گیمینگ", 15, Color.WHITE, true));
+        addGap(toolsCard, 5);
+        toolsCard.addView(text("این دکمه‌ها صفحه‌ی رسمی تنظیمات گوشی را باز می‌کنند؛ هر تغییری با انتخاب خودت انجام می‌شود.", 11, 0xff9aa8bd, false));
+        addGap(toolsCard, 10);
+        addBoosterToolsGrid(toolsCard);
+        page.addView(toolsCard);
 
-        page.addView(noteCard("واقعیت فنی اندروید", "این برنامه FPS واقعیِ بازیِ دیگر را از API عمومی اندروید نمی‌خواند، پردازش‌های دیگر را نمی‌بندد و CPU/GPU را اورکلاک نمی‌کند. نرخ نمایشگر با FPS رندرشده‌ی بازی یکی نیست. پایش و توصیه‌ها واقعی‌اند؛ اعمال تغییرات سیستمی در اختیار خود اندروید و سازنده‌ی گوشی است."));
+        page.addView(noteCard("محدودیت واقعی اندروید", "Nexora نمی‌تواند FPS رندرشده‌ی بازی دیگر را از API عمومی بخواند، برنامه‌های دیگر را به اجبار ببندد یا CPU/GPU را اورکلاک کند. امتیاز بالا شاخص آمادگی دستگاه بر اساس دما، RAM و باتری است؛ تضمین FPS نیست. ابزارهای سازنده‌ی گوشی ممکن است کنترل‌های بیشتری داشته باشند."));
+        lastBoosterReadiness = -1;
         refreshBoosterDashboard();
+    }
+
+    private void addBoosterToolsGrid(LinearLayout parent) {
+        String[][] items = {
+                {"نمایشگر و نرخ نوسازی", "DISPLAY"},
+                {"حالت ذخیره‌ی باتری", "BATTERY"},
+                {"مزاحم نشوید", "DND"},
+                {"مقیاس انیمیشن‌ها", "MOTION"},
+                {"تنظیمات Wi‑Fi", "WIFI"},
+                {"مدیریت برنامه‌های نصب‌شده", "APPS"},
+                {"اعلان‌های بازی", "NOTIFICATIONS"},
+                {"اطلاعات بازی", "GAME_INFO"}
+        };
+        for (int i = 0; i < items.length; i += 2) {
+            LinearLayout line = row();
+            for (int j = i; j < Math.min(i + 2, items.length); j++) {
+                final String action = items[j][1];
+                Button tool = button(items[j][0], 0xff1d2a40);
+                tool.setTextSize(11);
+                tool.setOnClickListener(v -> runBoosterTool(action));
+                LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, dp(46), 1);
+                if (j > i) params.leftMargin = dp(7);
+                line.addView(tool, params);
+            }
+            parent.addView(line);
+            if (i + 2 < items.length) addGap(parent, 7);
+        }
+    }
+
+    private void runBoosterTool(String action) {
+        switch (action) {
+            case "DISPLAY":
+                openBoosterSystemSetting(Settings.ACTION_DISPLAY_SETTINGS, null);
+                break;
+            case "BATTERY":
+                openBoosterSystemSetting(Settings.ACTION_BATTERY_SAVER_SETTINGS, null);
+                break;
+            case "DND":
+                openBoosterSystemSetting(Settings.ACTION_ZEN_MODE_PRIORITY_SETTINGS, null);
+                break;
+            case "MOTION":
+                openBoosterSystemSetting(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS, null);
+                Toast.makeText(this, "در Developer options، مقیاس Window و Transition و Animator را بررسی کن؛ 0.5x معمولاً انیمیشن را کوتاه‌تر می‌کند.", Toast.LENGTH_LONG).show();
+                break;
+            case "WIFI":
+                openBoosterSystemSetting(Settings.ACTION_WIFI_SETTINGS, null);
+                break;
+            case "APPS":
+                openBoosterSystemSetting(Settings.ACTION_MANAGE_ALL_APPLICATIONS_SETTINGS, null);
+                break;
+            case "NOTIFICATIONS":
+                openSelectedGameNotifications();
+                break;
+            case "GAME_INFO":
+                openSelectedGameDetails();
+                break;
+            default:
+                Toast.makeText(this, "ابزار ناشناخته است", Toast.LENGTH_SHORT).show();
+                break;
+        }
+    }
+
+    private void openSelectedGameNotifications() {
+        String packageName = getPreferences().getString("booster_game_package", "");
+        if (packageName.isEmpty()) {
+            Toast.makeText(this, "ابتدا بازی را انتخاب کن", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        if (Build.VERSION.SDK_INT >= 26) {
+            Intent intent = new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS);
+            intent.putExtra(Settings.EXTRA_APP_PACKAGE, packageName);
+            try {
+                startActivity(intent);
+                return;
+            } catch (ActivityNotFoundException | SecurityException ignored) { }
+        }
+        openBoosterSystemSetting(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, packageName);
+    }
+
+    private void openSelectedGameDetails() {
+        String packageName = getPreferences().getString("booster_game_package", "");
+        if (packageName.isEmpty()) {
+            Toast.makeText(this, "ابتدا بازی را انتخاب کن", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        openBoosterSystemSetting(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, packageName);
+    }
+
+    private void performSmartBoost() {
+        GameBoosterManager.Snapshot snapshot = GameBoosterManager.inspect(this);
+        int score = BoosterReadiness.score(snapshot);
+        getPreferences().edit()
+                .putString(boosterModePreferenceKey(), "AUTO")
+                .putLong("booster_last_scan", System.currentTimeMillis())
+                .apply();
+        if (boosterOrb != null) {
+            boosterOrb.setReadinessScore(score, true);
+            boosterOrb.playBoostPulse();
+        }
+        if (boosterScoreDescription != null) {
+            boosterScoreDescription.setText(BoosterReadiness.title(score) + " · " + BoosterReadiness.detail(score));
+        }
+        refreshBoosterDashboard();
+        Toast.makeText(this, "اسکن هوشمند و پروفایل خودکار به‌روز شد", Toast.LENGTH_SHORT).show();
     }
 
     private void refreshBoosterDashboard() {
         if (boosterStatsText == null || boosterAdviceText == null || !"booster".equals(currentSection)) return;
         GameBoosterManager.Snapshot snapshot = GameBoosterManager.inspect(this);
+        int readiness = BoosterReadiness.score(snapshot);
+        boolean readinessChanged = readiness != lastBoosterReadiness;
+        if (boosterOrb != null) {
+            boosterOrb.setAccentColor(ACCENTS[accentIndex()]);
+            boosterOrb.setReadinessScore(readiness, readinessChanged);
+        }
+        if (boosterScoreDescription != null) {
+            boosterScoreDescription.setText(BoosterReadiness.title(readiness) + " · " + BoosterReadiness.detail(readiness));
+        }
+        lastBoosterReadiness = readiness;
         String packageName = getPreferences().getString("booster_game_package", "");
         String savedLabel = getPreferences().getString("booster_game_label", "هیچ بازی انتخاب نشده");
         if (boosterGameText != null) {
@@ -559,7 +688,13 @@ public final class MainActivity extends Activity {
                         ? new DecimalFormat("0.#").format(snapshot.maxRefreshRateHz) + " Hz" : "ناموجود")
                 .append("\nوضوح نمایشگر: ").append(snapshot.displayWidth > 0 && snapshot.displayHeight > 0
                         ? snapshot.displayWidth + " × " + snapshot.displayHeight : "ناموجود")
-                .append("\nVPN در Abolix: ").append(connected ? "فعال؛ ممکن است روی تأخیر شبکه اثر بگذارد، نه FPS رندر" : "خاموش");
+                .append("\nشبکه‌ی فعال: ").append(snapshot.networkType)
+                .append(snapshot.networkValidated ? " · دسترسی اینترنت تأیید شده" : " · اینترنت تأیید نشده/ناموجود")
+                .append("\nپهنای‌باند تخمینی سیستم: ↓ ").append(snapshot.downstreamBandwidthKbps > 0
+                        ? snapshot.downstreamBandwidthKbps + " Kbps" : "ناموجود")
+                .append("  ↑ ").append(snapshot.upstreamBandwidthKbps > 0
+                        ? snapshot.upstreamBandwidthKbps + " Kbps" : "ناموجود")
+                .append("\nVPN در Nexora: ").append(connected ? "فعال؛ ممکن است روی تأخیر شبکه اثر بگذارد، نه FPS رندر" : "خاموش");
         boosterStatsText.setText(stats.toString());
 
         StringBuilder advice = new StringBuilder(GameBoosterAdvisor.description(profile));
@@ -583,13 +718,26 @@ public final class MainActivity extends Activity {
             advice.append("\n• Battery Saver روشن است و ممکن است عملکرد یا فعالیت پس‌زمینه را محدود کند.");
             hasWarnings = true;
         }
+        if (!snapshot.networkValidated) advice.append("\n• سیستم هنوز دسترسی اینترنت معتبر را تأیید نکرده است؛ اتصال Wi‑Fi/داده‌ی همراه را بررسی کن.");
         if (connected) advice.append("\n• برای بازی آنلاین، مسیر VPN را فقط در صورت نیاز نگه دار؛ VPN می‌تواند پینگ را تغییر دهد اما افزایش FPS ایجاد نمی‌کند.");
         if (!hasWarnings) advice.append("\n• شاخص‌های موجود فعلاً هشدار مهمی نشان نمی‌دهند.");
+        advice.append("\n\nبررسی‌های خودکار:");
+        advice.append("\n• محافظ حرارتی: ").append(snapshot.thermalStatus >= 3 ? "هشدار فعال" : "پایش فعال");
+        advice.append("\n• کنترل حافظه: ").append(snapshot.lowMemory ? "نیازمند توجه" : "بدون هشدار سیستم");
+        advice.append("\n• پایش دمای باتری: ").append(snapshot.batteryTemperatureTenthsC >= 430 ? "دمای بالا" : "داده‌ی موجود بررسی شد");
+        advice.append("\n• بررسی ذخیره‌ی نیرو: ").append(snapshot.powerSaveMode ? "روشن" : "خاموش");
+        advice.append("\n• بررسی نرخ نوسازی: ").append(snapshot.maxRefreshRateHz > snapshot.currentRefreshRateHz + 1f ? "حالت سریع‌تر در تنظیمات موجود است" : "بیشینه‌ی فعلی فعال/گزارش‌شده است");
+        advice.append("\n• بررسی انتخاب بازی: ").append(packageName.isEmpty() ? "بازی انتخاب نشده" : "بازی انتخاب شده");
+        advice.append("\n• بررسی مسیر VPN: ").append(connected ? "فعال؛ پینگ ممکن است تغییر کند" : "غیرفعال");
+        advice.append("\n• بررسی اعلان‌ها: ").append("می‌توانی از ابزار اعلان‌های بازی آن‌ها را مدیریت کنی");
+        advice.append("\n• بررسی مزاحمت‌ها: ").append("میانبر مزاحم نشوید در دسترس است");
         boosterAdviceText.setText(advice.toString());
     }
 
     private GameBoosterAdvisor.Profile resolveBoosterProfile(String mode, GameBoosterManager.Snapshot snapshot) {
         if ("PERFORMANCE".equals(mode)) return GameBoosterAdvisor.Profile.PERFORMANCE;
+        if ("ESPORTS".equals(mode)) return GameBoosterAdvisor.Profile.ESPORTS;
+        if ("ONLINE".equals(mode)) return GameBoosterAdvisor.Profile.ONLINE;
         if ("BALANCED".equals(mode)) return GameBoosterAdvisor.Profile.BALANCED;
         if ("COOL_DOWN".equals(mode)) return GameBoosterAdvisor.Profile.COOL_DOWN;
         if ("POWER_SAVER".equals(mode)) return GameBoosterAdvisor.Profile.POWER_SAVER;
@@ -651,8 +799,8 @@ public final class MainActivity extends Activity {
     }
 
     private void chooseBoosterProfile() {
-        final String[] values = {"AUTO", "PERFORMANCE", "BALANCED", "COOL_DOWN", "POWER_SAVER"};
-        final String[] labels = {"خودکار (پیشنهاد زنده)", "عملکرد", "متعادل", "خنک‌سازی", "صرفه‌جویی باتری"};
+        final String[] values = {"AUTO", "PERFORMANCE", "ESPORTS", "ONLINE", "BALANCED", "COOL_DOWN", "POWER_SAVER"};
+        final String[] labels = {"خودکار (پیشنهاد زنده)", "عملکرد بالا", "رقابتی / eSports", "بازی آنلاین پایدار", "متعادل", "خنک‌سازی", "صرفه‌جویی باتری"};
         String preferenceKey = boosterModePreferenceKey();
         String selected = getPreferences().getString(preferenceKey, "AUTO");
         int checked = 0;
@@ -715,7 +863,7 @@ public final class MainActivity extends Activity {
     }
 
     private void renderSettings() {
-        page.addView(sectionTitle("تنظیمات", "شخصی‌سازی تجربه‌ی Abolix"));
+        page.addView(sectionTitle("تنظیمات", "شخصی‌سازی تجربه‌ی Nexora"));
         LinearLayout themeCard = cardColumn();
         themeCard.addView(text("رنگ تأکیدی", 15, Color.WHITE, true));
         addGap(themeCard, 12);
@@ -746,7 +894,7 @@ public final class MainActivity extends Activity {
         page.addView(usage);
 
         LinearLayout info = cardColumn();
-        info.addView(text("درباره Abolix", 15, Color.WHITE, true));
+        info.addView(text("درباره Nexora", 15, Color.WHITE, true));
         addGap(info, 7);
         info.addView(text("نسخه 1.0.0 · هسته sing-box 1.14.4\nپشتیبانی لینک: VLESS، VMess، Trojan، SS، Hysteria2، TUIC، AnyTLS، SOCKS و HTTP\nساخته‌شده برای Android 7+", 11, 0xff9aa8bd, false));
         page.addView(info);
@@ -762,7 +910,7 @@ public final class MainActivity extends Activity {
 
     private void toggleConnection() {
         if (connected) {
-            AbolixVpnService.stop(this);
+            NexoraVpnService.stop(this);
             connected = false;
             updateConnectionLabels("در حال قطع اتصال");
             renderPage();
@@ -785,7 +933,7 @@ public final class MainActivity extends Activity {
         if (node == null) return;
         try {
             String config = SingBoxConfig.build(node, new ArrayList<>(selectedPackages()), getPackageName());
-            AbolixVpnService.start(this, config, node.getName());
+            NexoraVpnService.start(this, config, node.getName());
             if (connectionState != null) connectionState.setText("در حال راه‌اندازی هسته…");
             Toast.makeText(this, "درخواست اتصال ارسال شد", Toast.LENGTH_SHORT).show();
         } catch (Exception e) {
@@ -808,7 +956,7 @@ public final class MainActivity extends Activity {
             long start = System.nanoTime();
             String result;
             try (Socket socket = new Socket()) {
-                if (!AbolixVpnService.protectSocket(socket)) {
+                if (!NexoraVpnService.protectSocket(socket)) {
                     throw new java.io.IOException("امکان خارج‌کردن سوکت تست از تونل VPN فراهم نشد");
                 }
                 socket.connect(new InetSocketAddress(node.getServer(), node.getPort()), 5000);
@@ -858,7 +1006,7 @@ public final class MainActivity extends Activity {
                 connection = (HttpURLConnection) new URL("https://ipwho.is/").openConnection();
                 connection.setConnectTimeout(6000); connection.setReadTimeout(6000);
                 connection.setRequestProperty("Accept", "application/json");
-                connection.setRequestProperty("User-Agent", "Abolix-Android/1.0");
+                connection.setRequestProperty("User-Agent", "Nexora-Android/1.0");
                 if (connection.getResponseCode() != 200) throw new IllegalStateException("HTTP " + connection.getResponseCode());
                 String body = readLimited(connection.getInputStream(), 32768);
                 JSONObject json = new JSONObject(body);
@@ -993,7 +1141,7 @@ public final class MainActivity extends Activity {
 
     private void registerVpnReceiver() {
         if (receiverRegistered) return;
-        IntentFilter filter = new IntentFilter(AbolixVpnService.ACTION_STATE);
+        IntentFilter filter = new IntentFilter(NexoraVpnService.ACTION_STATE);
         if (Build.VERSION.SDK_INT >= 33) registerReceiver(vpnReceiver, filter, Context.RECEIVER_NOT_EXPORTED);
         else registerReceiver(vpnReceiver, filter);
         receiverRegistered = true;
@@ -1069,6 +1217,17 @@ public final class MainActivity extends Activity {
         button.setTypeface(Typeface.DEFAULT_BOLD);
         button.setPadding(dp(12), 0, dp(12), 0);
         button.setBackground(round(color, 13));
+        button.setSoundEffectsEnabled(true);
+        button.setOnTouchListener((view, event) -> {
+            int action = event.getActionMasked();
+            if (action == android.view.MotionEvent.ACTION_DOWN) {
+                view.animate().cancel();
+                view.animate().scaleX(0.975f).scaleY(0.975f).setDuration(85L).start();
+            } else if (action == android.view.MotionEvent.ACTION_UP || action == android.view.MotionEvent.ACTION_CANCEL) {
+                view.animate().scaleX(1f).scaleY(1f).setDuration(120L).start();
+            }
+            return false;
+        });
         return button;
     }
 

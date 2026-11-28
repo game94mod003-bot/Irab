@@ -1,4 +1,4 @@
-package com.abolix.gamebooster;
+package com.nexora.gameboost;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -22,7 +22,7 @@ public class SingBoxConfigTest {
     @Test
     public void buildsFullDeviceTunnelWhenNoAppFilterIsSelected() throws Exception {
         ProxyNode node = ConfigImporter.parse("vless://" + UUID + "@edge.example:443?security=tls&sni=cdn.example").get(0);
-        JSONObject config = new JSONObject(SingBoxConfig.build(node, Collections.emptyList(), "com.abolix.gamebooster"));
+        JSONObject config = new JSONObject(SingBoxConfig.build(node, Collections.emptyList(), "com.nexora.gameboost"));
         JSONObject tun = config.getJSONArray("inbounds").getJSONObject(0);
         assertTrue(tun.getBoolean("auto_route"));
         assertFalse(tun.has("include_package"));
@@ -30,12 +30,12 @@ public class SingBoxConfigTest {
     }
 
     @Test
-    public void selectedAppsAlsoIncludeAbolixForDiagnostics() throws Exception {
+    public void selectedAppsAlsoIncludeNexoraForDiagnostics() throws Exception {
         ProxyNode node = ConfigImporter.parse("trojan://password@edge.example:443?sni=cdn.example").get(0);
         JSONObject config = new JSONObject(SingBoxConfig.build(node,
-                Arrays.asList("com.instagram.android", "org.telegram.messenger"), "com.abolix.gamebooster"));
+                Arrays.asList("com.instagram.android", "org.telegram.messenger"), "com.nexora.gameboost"));
         JSONArray include = config.getJSONArray("inbounds").getJSONObject(0).getJSONArray("include_package");
         assertEquals(3, include.length());
-        assertEquals("com.abolix.gamebooster", include.getString(2));
+        assertEquals("com.nexora.gameboost", include.getString(2));
     }
 }

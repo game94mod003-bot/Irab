@@ -1,4 +1,4 @@
-package com.abolix.gamebooster;
+package com.nexora.gameboost;
 
 import android.app.Notification;
 import android.app.NotificationChannel;
@@ -22,16 +22,16 @@ import java.util.ArrayList;
 import java.util.List;
 
 /** Android VPN lifecycle and reflective bridge to the official sing-box libbox Android API. */
-public final class AbolixVpnService extends VpnService {
-    public static final String ACTION_START = "com.abolix.gamebooster.action.START";
-    public static final String ACTION_STOP = "com.abolix.gamebooster.action.STOP";
-    public static final String ACTION_STATE = "com.abolix.gamebooster.action.STATE";
+public final class NexoraVpnService extends VpnService {
+    public static final String ACTION_START = "com.nexora.gameboost.action.START";
+    public static final String ACTION_STOP = "com.nexora.gameboost.action.STOP";
+    public static final String ACTION_STATE = "com.nexora.gameboost.action.STATE";
     public static final String EXTRA_CONFIG = "config";
     public static final String EXTRA_NODE = "node";
-    private static final String TAG = "AbolixVPN";
-    private static final String CHANNEL = "abolix_vpn";
+    private static final String TAG = "NexoraVPN";
+    private static final String CHANNEL = "nexora_vpn";
     private static final int NOTIFICATION_ID = 4107;
-    private static volatile AbolixVpnService instance;
+    private static volatile NexoraVpnService instance;
     private static volatile boolean libboxInitialized;
     private static final Object LIBBOX_SETUP_LOCK = new Object();
     private final Object coreLock = new Object();
@@ -53,16 +53,16 @@ public final class AbolixVpnService extends VpnService {
     private String currentNode = "";
 
     public static void start(android.content.Context context, String config, String node) {
-        Intent intent = new Intent(context, AbolixVpnService.class);
+        Intent intent = new Intent(context, NexoraVpnService.class);
         intent.setAction(ACTION_START);
         intent.putExtra(EXTRA_CONFIG, config);
-        intent.putExtra(EXTRA_NODE, node == null ? "Abolix" : node);
+        intent.putExtra(EXTRA_NODE, node == null ? "Nexora" : node);
         if (Build.VERSION.SDK_INT >= 26) context.startForegroundService(intent);
         else context.startService(intent);
     }
 
     public static void stop(android.content.Context context) {
-        Intent intent = new Intent(context, AbolixVpnService.class);
+        Intent intent = new Intent(context, NexoraVpnService.class);
         intent.setAction(ACTION_STOP);
         context.startService(intent);
     }
@@ -75,7 +75,7 @@ public final class AbolixVpnService extends VpnService {
 
     /** Keeps one-off proxy-server TCP tests outside the active TUN route. */
     public static boolean protectSocket(java.net.Socket socket) {
-        AbolixVpnService service = instance;
+        NexoraVpnService service = instance;
         if (service == null || service.tunDescriptor == null) return true;
         try { return service.protect(socket); }
         catch (RuntimeException error) { Log.w(TAG, "Could not protect probe socket", error); return false; }
@@ -117,12 +117,12 @@ public final class AbolixVpnService extends VpnService {
                     if (isCurrentGeneration(stopGeneration)) stopEngineLocked();
                 }
                 if (isCurrentGeneration(stopGeneration)) stopSelf(startId);
-            }, "Abolix-Core-Stop").start();
+            }, "Nexora-Core-Stop").start();
             return START_NOT_STICKY;
         }
         if (!ACTION_START.equals(intent.getAction())) return START_NOT_STICKY;
         String requestedNode = intent.getStringExtra(EXTRA_NODE);
-        if (requestedNode == null) requestedNode = "Abolix";
+        if (requestedNode == null) requestedNode = "Nexora";
         String config = intent.getStringExtra(EXTRA_CONFIG);
         if (config == null || config.trim().isEmpty()) {
             stopWithError("پیکربندی اتصال خالی است");
@@ -158,12 +158,12 @@ public final class AbolixVpnService extends VpnService {
                     stopWithError("اتصال شروع نشد: " + safeMessage(error));
                 }
             } finally {
-                synchronized (AbolixVpnService.this) {
+                synchronized (NexoraVpnService.this) {
                     if (lifecycleGeneration == startGeneration) starting = false;
                 }
                 cancelStartupWatchdog(startGeneration);
             }
-        }, "Abolix-Core-Start").start();
+        }, "Nexora-Core-Start").start();
         return START_NOT_STICKY;
     }
 
@@ -172,7 +172,7 @@ public final class AbolixVpnService extends VpnService {
         startupWatchdogGeneration = generation;
         startupWatchdog = () -> {
             boolean expired;
-            synchronized (AbolixVpnService.this) {
+            synchronized (NexoraVpnService.this) {
                 expired = lifecycleGeneration == generation && starting;
                 if (expired) {
                     lifecycleGeneration++;
@@ -183,13 +183,13 @@ public final class AbolixVpnService extends VpnService {
                 startupWatchdog = null;
                 startupWatchdogGeneration = -1L;
                 String message = "راه‌اندازی بیش از 45 ثانیه در این مرحله متوقف ماند: " + startupStage
-                        + ". اتصال کامل نشد؛ گزارش Abolix را بررسی کن.";
+                        + ". اتصال کامل نشد؛ گزارش Nexora را بررسی کن.";
                 broadcastState(false, message);
                 updateNotification(message);
                 new Thread(() -> {
                     synchronized (coreLock) { closeEngineCore(); }
                     stopForeground(true);
-                }, "Abolix-Core-Timeout-Cleanup").start();
+                }, "Nexora-Core-Timeout-Cleanup").start();
             }
         };
         mainHandler.postDelayed(startupWatchdog, 45000L);
@@ -655,7 +655,7 @@ public final class AbolixVpnService extends VpnService {
                 || "usePlatformBridge".equalsIgnoreCase(name)
                 || "usePlatformAutoRedirect".equalsIgnoreCase(name)) return false;
         if ("sendNotification".equalsIgnoreCase(name)) {
-            String title = args != null && args.length > 0 ? stringProperty(args[0], "Title") : "Abolix";
+            String title = args != null && args.length > 0 ? stringProperty(args[0], "Title") : "Nexora";
             String body = args != null && args.length > 0 ? stringProperty(args[0], "Body") : "اتصال فعال";
             updateNotification((title + " · " + body).trim());
             return defaultValue(method.getReturnType());
@@ -684,9 +684,9 @@ public final class AbolixVpnService extends VpnService {
                 synchronized (coreLock) {
                     if (isCurrentGeneration(stopGeneration)) stopEngineLocked();
                 }
-            }, "Abolix-Core-Stop").start();
+            }, "Nexora-Core-Stop").start();
         } else if ("serviceReload".equalsIgnoreCase(name)) {
-            new Thread(this::reloadActiveConfig, "Abolix-Core-Reload").start();
+            new Thread(this::reloadActiveConfig, "Nexora-Core-Reload").start();
         } else if ("getSystemProxyStatus".equalsIgnoreCase(name)) {
             return createSystemProxyStatus();
         } else if ("setSystemProxyEnabled".equalsIgnoreCase(name)) {
@@ -712,7 +712,7 @@ public final class AbolixVpnService extends VpnService {
         VpnService.Builder builder = new VpnService.Builder();
         int mtu = readInt(options, "Mtu", 1400);
         if (mtu < 576 || mtu > 9000) mtu = 1400;
-        builder.setSession("Abolix · " + currentNode).setMtu(mtu);
+        builder.setSession("Nexora · " + currentNode).setMtu(mtu);
         if (Build.VERSION.SDK_INT >= 29) builder.setMetered(false);
 
         Object inet4Addresses = readProperty(options, "Inet4Address");
@@ -1010,7 +1010,7 @@ public final class AbolixVpnService extends VpnService {
     }
 
     private void broadcastState(boolean connected, String message) {
-        android.content.SharedPreferences prefs = getSharedPreferences("abolix_secure_store", MODE_PRIVATE);
+        android.content.SharedPreferences prefs = getSharedPreferences("nexora_secure_store", MODE_PRIVATE);
         prefs.edit().putBoolean("vpn_connected", connected).putString("vpn_status", message).apply();
         Intent state = new Intent(ACTION_STATE).setPackage(getPackageName());
         state.putExtra("connected", connected).putExtra("message", message);
@@ -1019,8 +1019,8 @@ public final class AbolixVpnService extends VpnService {
 
     private void createNotificationChannel() {
         if (Build.VERSION.SDK_INT >= 26) {
-            NotificationChannel channel = new NotificationChannel(CHANNEL, "اتصال Abolix", NotificationManager.IMPORTANCE_LOW);
-            channel.setDescription("وضعیت اتصال امن Abolix");
+            NotificationChannel channel = new NotificationChannel(CHANNEL, "اتصال Nexora", NotificationManager.IMPORTANCE_LOW);
+            channel.setDescription("وضعیت اتصال امن Nexora");
             getSystemService(NotificationManager.class).createNotificationChannel(channel);
         }
     }
@@ -1042,8 +1042,8 @@ public final class AbolixVpnService extends VpnService {
         PendingIntent pending = PendingIntent.getActivity(this, 0, launch,
                 Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE : PendingIntent.FLAG_UPDATE_CURRENT);
         Notification.Builder builder = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(this, CHANNEL) : new Notification.Builder(this);
-        builder.setSmallIcon(R.drawable.ic_stat_abolix)
-                .setContentTitle("Abolix VPN")
+        builder.setSmallIcon(R.drawable.ic_stat_nexora)
+                .setContentTitle("Nexora VPN")
                 .setContentText(message)
                 .setContentIntent(pending)
                 .setOngoing(true)

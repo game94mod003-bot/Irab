@@ -2,26 +2,26 @@ plugins {
     id 'com.android.application'
 }
 
-def releaseKeystore = System.getenv('ABOLIX_KEYSTORE_PATH')
-def releaseStorePassword = System.getenv('ABOLIX_STORE_PASSWORD')
-def releaseKeyAlias = System.getenv('ABOLIX_KEY_ALIAS')
-def releaseKeyPassword = System.getenv('ABOLIX_KEY_PASSWORD')
+def releaseKeystore = System.getenv('NEXORA_KEYSTORE_PATH') ?: System.getenv('ABOLIX_KEYSTORE_PATH')
+def releaseStorePassword = System.getenv('NEXORA_STORE_PASSWORD') ?: System.getenv('ABOLIX_STORE_PASSWORD')
+def releaseKeyAlias = System.getenv('NEXORA_KEY_ALIAS') ?: System.getenv('ABOLIX_KEY_ALIAS')
+def releaseKeyPassword = System.getenv('NEXORA_KEY_PASSWORD') ?: System.getenv('ABOLIX_KEY_PASSWORD')
 def canSignRelease = releaseKeystore && releaseStorePassword && releaseKeyAlias && releaseKeyPassword && file(releaseKeystore).exists()
 def ciVersionCode = (System.getenv('GITHUB_RUN_NUMBER') ?: '1').toInteger()
-def appVersionName = System.getenv('ABOLIX_VERSION_NAME') ?: '1.0.0'
+def appVersionName = System.getenv('NEXORA_VERSION_NAME') ?: System.getenv('ABOLIX_VERSION_NAME') ?: '1.0.0'
 
 android {
-    namespace 'com.abolix.gamebooster'
+    namespace 'com.nexora.gameboost'
     compileSdk 34
 
-    // AGP 8.x disables BuildConfig generation by default. AbolixVpnService
+    // AGP 8.x disables BuildConfig generation by default. NexoraVpnService
     // uses BuildConfig.DEBUG, VERSION_CODE and VERSION_NAME during libbox setup.
     buildFeatures {
         buildConfig true
     }
 
     defaultConfig {
-        applicationId 'com.abolix.gamebooster'
+        applicationId 'com.nexora.gameboost'
         minSdk 24
         targetSdk 34
         versionCode ciVersionCode

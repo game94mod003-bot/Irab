@@ -1,4 +1,4 @@
-package com.abolix.gamebooster;
+package com.nexora.gameboost;
 
 import android.content.Context;
 import android.content.SharedPreferences;
@@ -16,9 +16,9 @@ import javax.crypto.spec.GCMParameterSpec;
 
 /** AES-GCM storage backed by Android Keystore for subscription URLs and proxy credentials. */
 public final class SecureStore {
-    private static final String PREFS = "abolix_secure_store";
+    private static final String PREFS = "nexora_secure_store";
     private static final String PREFIX = "enc:v1:";
-    private static final String ALIAS = "abolix_subscription_aes_gcm_v1";
+    private static final String ALIAS = "nexora_subscription_aes_gcm_v1";
 
     private SecureStore() { }
 

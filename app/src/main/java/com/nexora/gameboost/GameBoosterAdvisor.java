@@ -1,8 +1,8 @@
-package com.abolix.gamebooster;
+package com.nexora.gameboost;
 
 /** Conservative, deterministic recommendations; it never claims to control another app's CPU/GPU. */
 public final class GameBoosterAdvisor {
-    public enum Profile { PERFORMANCE, BALANCED, COOL_DOWN, POWER_SAVER }
+    public enum Profile { PERFORMANCE, ESPORTS, ONLINE, BALANCED, COOL_DOWN, POWER_SAVER }
 
     private static final long ONE_GIB = 1024L * 1024L * 1024L;
 
@@ -27,6 +27,8 @@ public final class GameBoosterAdvisor {
     public static String title(Profile profile) {
         switch (profile) {
             case PERFORMANCE: return "عملکرد پیشنهادی";
+            case ESPORTS: return "رقابتی / eSports";
+            case ONLINE: return "آنلاین پایدار";
             case BALANCED: return "متعادل";
             case COOL_DOWN: return "اول خنک‌سازی";
             case POWER_SAVER: return "صرفه‌جویی باتری";
@@ -38,6 +40,10 @@ public final class GameBoosterAdvisor {
         switch (profile) {
             case PERFORMANCE:
                 return "وضعیت فعلی دستگاه برای شروع بازی مناسب به نظر می‌رسد. این پیشنهاد تنظیمات داخلی بازی یا کلاک CPU/GPU را تغییر نمی‌دهد.";
+            case ESPORTS:
+                return "برای بازی رقابتی، نرخ نوسازی بالاتر را در تنظیمات نمایشگر بررسی کن، ضبط صفحه را فقط هنگام نیاز روشن بگذار و تنظیمات گرافیکی را با دمای دستگاه متعادل کن.";
+            case ONLINE:
+                return "برای بازی آنلاین، Wi‑Fi پایدار و نزدیک مودم را ترجیح بده، دانلودهای هم‌زمان را متوقف کن و VPN را فقط زمانی نگه دار که مسیر بهتری فراهم می‌کند؛ این پروفایل پینگ را تضمین نمی‌کند.";
             case BALANCED:
                 return "فشار حافظه یا دما بالاتر است؛ برنامه‌های سنگین غیرضروری را خودت ببند و تنظیمات گرافیکی بازی را یک پله پایین بیاور.";
             case COOL_DOWN:

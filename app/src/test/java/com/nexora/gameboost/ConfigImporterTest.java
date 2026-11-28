@@ -1,4 +1,4 @@
-package com.abolix.gamebooster;
+package com.nexora.gameboost;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;

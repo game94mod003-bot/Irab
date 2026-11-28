@@ -1,4 +1,4 @@
-package com.abolix.gamebooster;
+package com.nexora.gameboost;
 
 import android.content.Context;
 import android.graphics.Canvas;
@@ -12,7 +12,7 @@ import java.util.ArrayDeque;
 import java.util.Deque;
 
 /** Lightweight traffic sparkline. Values are measured bytes/second, not estimates. */
-public final class AbolixGraphView extends View {
+public final class NexoraGraphView extends View {
     private final Deque<Float> download = new ArrayDeque<>();
     private final Deque<Float> upload = new ArrayDeque<>();
     private final Paint grid = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -23,8 +23,8 @@ public final class AbolixGraphView extends View {
     private int accent = 0xff55e6c1;
     private int secondary = 0xff9b8cff;
 
-    public AbolixGraphView(Context context) { super(context); init(); }
-    public AbolixGraphView(Context context, AttributeSet attrs) { super(context, attrs); init(); }
+    public NexoraGraphView(Context context) { super(context); init(); }
+    public NexoraGraphView(Context context, AttributeSet attrs) { super(context, attrs); init(); }
 
     private void init() {
         setLayerType(View.LAYER_TYPE_SOFTWARE, null);

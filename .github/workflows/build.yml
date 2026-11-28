@@ -1,4 +1,4 @@
-name: Abolix Android Build + Game Center
+name: Nexora Game Booster Android Build
 
 on:
   push:
@@ -32,7 +32,7 @@ jobs:
           gradle-version: '8.7'
           cache-provider: basic
 
-      - name: Run unit tests (importer + Game Center)
+      - name: Run unit tests (importer + Booster engine)
         run: gradle --no-daemon :app:testDebugUnitTest
 
       - name: Assemble debug APK (always)
@@ -41,26 +41,26 @@ jobs:
       - name: Set release version from tag
         if: startsWith(github.ref, 'refs/tags/v')
         shell: bash
-        run: echo "ABOLIX_VERSION_NAME=${GITHUB_REF_NAME#v}" >> "$GITHUB_ENV"
+        run: echo "NEXORA_VERSION_NAME=${GITHUB_REF_NAME#v}" >> "$GITHUB_ENV"
 
       - name: Prepare release signing key when secrets exist
         id: signing
         shell: bash
         env:
-          ABOLIX_KEYSTORE_BASE64: ${{ secrets.ABOLIX_KEYSTORE_BASE64 }}
-          ABOLIX_STORE_PASSWORD: ${{ secrets.ABOLIX_STORE_PASSWORD }}
-          ABOLIX_KEY_ALIAS: ${{ secrets.ABOLIX_KEY_ALIAS }}
-          ABOLIX_KEY_PASSWORD: ${{ secrets.ABOLIX_KEY_PASSWORD }}
+          NEXORA_KEYSTORE_BASE64: ${{ secrets.NEXORA_KEYSTORE_BASE64 || secrets.ABOLIX_KEYSTORE_BASE64 }}
+          NEXORA_STORE_PASSWORD: ${{ secrets.NEXORA_STORE_PASSWORD || secrets.ABOLIX_STORE_PASSWORD }}
+          NEXORA_KEY_ALIAS: ${{ secrets.NEXORA_KEY_ALIAS || secrets.ABOLIX_KEY_ALIAS }}
+          NEXORA_KEY_PASSWORD: ${{ secrets.NEXORA_KEY_PASSWORD || secrets.ABOLIX_KEY_PASSWORD }}
         run: |
           set -euo pipefail
-          if [[ -n "${ABOLIX_KEYSTORE_BASE64}" && -n "${ABOLIX_STORE_PASSWORD}" && -n "${ABOLIX_KEY_ALIAS}" && -n "${ABOLIX_KEY_PASSWORD}" ]]; then
-            KEYSTORE_PATH="${RUNNER_TEMP}/abolix-release.jks"
-            printf '%s' "$ABOLIX_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_PATH"
+          if [[ -n "${NEXORA_KEYSTORE_BASE64}" && -n "${NEXORA_STORE_PASSWORD}" && -n "${NEXORA_KEY_ALIAS}" && -n "${NEXORA_KEY_PASSWORD}" ]]; then
+            KEYSTORE_PATH="${RUNNER_TEMP}/nexora-release.jks"
+            printf '%s' "$NEXORA_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_PATH"
             test -s "$KEYSTORE_PATH"
-            echo "ABOLIX_KEYSTORE_PATH=$KEYSTORE_PATH" >> "$GITHUB_ENV"
-            echo "ABOLIX_STORE_PASSWORD=$ABOLIX_STORE_PASSWORD" >> "$GITHUB_ENV"
-            echo "ABOLIX_KEY_ALIAS=$ABOLIX_KEY_ALIAS" >> "$GITHUB_ENV"
-            echo "ABOLIX_KEY_PASSWORD=$ABOLIX_KEY_PASSWORD" >> "$GITHUB_ENV"
+            echo "NEXORA_KEYSTORE_PATH=$KEYSTORE_PATH" >> "$GITHUB_ENV"
+            echo "NEXORA_STORE_PASSWORD=$NEXORA_STORE_PASSWORD" >> "$GITHUB_ENV"
+            echo "NEXORA_KEY_ALIAS=$NEXORA_KEY_ALIAS" >> "$GITHUB_ENV"
+            echo "NEXORA_KEY_PASSWORD=$NEXORA_KEY_PASSWORD" >> "$GITHUB_ENV"
             echo "variant=release" >> "$GITHUB_OUTPUT"
           else
             echo "variant=debug" >> "$GITHUB_OUTPUT"
@@ -74,7 +74,7 @@ jobs:
       - name: Upload APK artifact
         uses: actions/upload-artifact@v7
         with:
-          name: abolix-${{ steps.signing.outputs.variant }}-apk
+          name: nexora-game-booster-${{ steps.signing.outputs.variant }}-apk
           path: app/build/outputs/apk/${{ steps.signing.outputs.variant }}/*.apk
           if-no-files-found: error
           retention-days: 14
@@ -89,6 +89,6 @@ jobs:
             gh release upload "${GITHUB_REF_NAME}" "${APK_PATH[@]}" --clobber
           else
             gh release create "${GITHUB_REF_NAME}" "${APK_PATH[@]}" \
-              --title "Abolix ${GITHUB_REF_NAME}" \
-              --notes "Signed Android APK for Abolix. Built by GitHub Actions."
+              --title "Nexora Game Booster ${GITHUB_REF_NAME}" \
+              --notes "Signed Android APK for Nexora Game Booster. Built by GitHub Actions."
           fi
